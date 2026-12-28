@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Scratch Remix Tree",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "스크래치 작품 페이지에서 리믹스 트리를 보여 줍니다. Shows the remix tree of Scratch projects.",
   "icons": {
     "16": "icons/16.png",

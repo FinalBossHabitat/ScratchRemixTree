@@ -3,17 +3,29 @@
 const RemixApi = (() => {
   const base = 'https://api.scratch.mit.edu/';
   const most = 4;
-  let busy = 0;
+  // Scratch allows 10 requests in a second, and its own page needs some of them.
+  const pause = 160;
+  const sleep = ms => new Promise(go => setTimeout(go, ms));
+  let busy = 0, next = 0;
   const waiting = [];
 
   async function get(path) {
     if (busy >= most) await new Promise(go => waiting.push(go));
     else busy++;
     try {
-      const answer = await fetch(base + path, {credentials: 'omit', signal: AbortSignal.timeout(20000)});
-      if (answer.status === 404) return null;
-      if (!answer.ok) throw new Error('HTTP ' + answer.status);
-      return await answer.json();
+      for (let tries = 0; ; ++tries) {
+        const now = Date.now(), turn = Math.max(now, next);
+        next = turn + pause;
+        await sleep(turn - now);
+        const answer = await fetch(base + path, {credentials: 'omit', signal: AbortSignal.timeout(20000)});
+        if (answer.status === 429 && tries < 2) { // too many requests: everything waits
+          next = Math.max(next, Date.now() + 5000 * (tries + 1));
+          continue;
+        }
+        if (answer.status === 404) return null;
+        if (!answer.ok) throw new Error('HTTP ' + answer.status);
+        return await answer.json();
+      }
     } finally {
       if (waiting.length) waiting.shift()();
       else busy--;
